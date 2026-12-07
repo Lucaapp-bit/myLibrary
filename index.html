@@ -103,11 +103,29 @@ dialog[open]{animation:pop .22s ease}
 .pn{display:flex;justify-content:space-between;gap:8px;padding:16px 36px 24px;border-top:1px solid var(--line);margin:0 36px;padding-inline:0}
 .pn button{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;font-weight:500}
 .pn button:hover{border-color:var(--mute)}
+.pn .share{border-color:var(--acc);color:var(--acc);font-weight:600}
+.shm{display:flex;flex-wrap:wrap;gap:8px;margin:0 36px;padding:0 0 18px}
+.shm a,.shm button{display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500;text-decoration:none;color:var(--ink);cursor:pointer}
+.shm a:hover,.shm button:hover{border-color:var(--mute)}
 .pn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .x{all:unset;position:absolute;top:12px;right:14px;z-index:2;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--card);box-shadow:0 0 0 1px var(--line)}
 .x:focus-visible{outline:2px solid var(--acc)}
 .x svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 
+/* Commenti */
+.comments{margin:56px 0 48px;max-width:720px}
+.comments h2{font-family:var(--serif);font-size:clamp(22px,4vw,28px);letter-spacing:-.02em;margin:0 0 4px}
+.comments .sub{margin:0 0 20px;color:var(--mute);font-size:15px}
+.cm{border-left:3px solid var(--line);padding:2px 0 2px 14px;margin:0 0 18px}
+.cm p{margin:0;font-family:var(--serif);font-size:16px;line-height:1.6;white-space:pre-line}
+.cm small{color:var(--mute);font-size:13px}
+.cform{display:grid;gap:10px;margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.cform input,.cform textarea{width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.cform textarea{min-height:96px;resize:vertical}
+.cform .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.cform .send{justify-self:start;font-weight:600;padding:10px 18px;border-radius:10px;border:0;background:var(--acc);color:var(--acc-ink);cursor:pointer}
+.cform .send:disabled{opacity:.5}
+.cform .cmsg{margin:0;font-size:14px;color:var(--mute);min-height:1.3em}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:calc(100% - 32px)}
 .top{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 16px -8px rgba(0,0,0,.4);z-index:5}
 .top svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -126,7 +144,9 @@ dialog[open]{animation:pop .22s ease}
   .det{grid-template-columns:1fr;gap:22px;padding:24px 20px 12px}
   .det .cov{max-width:170px}
   .pn{margin:0 20px}
-  .pn button{padding:9px 10px;white-space:nowrap;font-size:13.5px}
+  .shm{margin:0 20px}
+  .pn{gap:6px}
+  .pn button{padding:9px 8px;white-space:nowrap;font-size:13px;gap:4px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -150,6 +170,18 @@ dialog[open]{animation:pop .22s ease}
   <div class="chips" id="chips" role="group" aria-label="Filtra per tag"></div>
   <div class="meta"><span id="count" aria-live="polite"></span><button class="link" id="reset" hidden>Azzera filtri</button></div>
   <main class="grid" id="grid"></main>
+  <section class="comments" id="comments" aria-labelledby="ch">
+    <h2 id="ch">Cosa ne pensi?</h2>
+    <p class="sub">Lascia un commento o un consiglio. Compare sul sito dopo l'approvazione di Luca.</p>
+    <div id="cList"></div>
+    <form class="cform" id="cForm">
+      <input name="name" placeholder="Il tuo nome" maxlength="60" required autocomplete="name" aria-label="Il tuo nome">
+      <textarea name="text" placeholder="Scrivi qui il tuo commento…" maxlength="600" required aria-label="Commento"></textarea>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="send" id="cSend" type="submit">Invia commento</button>
+      <p class="cmsg" id="cMsg" role="status" aria-live="polite"></p>
+    </form>
+  </section>
 </div>
 
 <dialog id="dlg" aria-labelledby="dt">
@@ -157,8 +189,10 @@ dialog[open]{animation:pop .22s ease}
   <div class="det" id="det"></div>
   <nav class="pn" aria-label="Sfoglia i libri">
     <button id="prev" aria-label="Libro precedente"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Precedente</button>
+    <button id="share" class="share" aria-label="Condividi questo libro con un amico"><svg viewBox="0 0 16 16"><circle cx="12" cy="3.5" r="1.8"/><circle cx="4" cy="8" r="1.8"/><circle cx="12" cy="12.5" r="1.8"/><path d="m5.6 7.1 4.8-2.7M5.6 8.9l4.8 2.7"/></svg>Condividi</button>
     <button id="next" aria-label="Libro successivo">Successivo<svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
   </nav>
+  <div class="shm" id="shm" hidden></div>
 </dialog>
 
 <button class="top" id="top" aria-label="Torna su" hidden><svg viewBox="0 0 18 18"><path d="M9 15V3M3.5 8.5 9 3l5.5 5.5"/></svg></button>
@@ -265,6 +299,7 @@ function show(i) {
   if (!view.length) return;
   idx = (i + view.length) % view.length;
   const b = view[idx];
+  closeShare();
   const det = $("#det"); det.replaceChildren();
   const cov = coverEl(b); cov.querySelector("img") && (cov.querySelector("img").loading = "eager");
   const box = document.createElement("div");
@@ -294,6 +329,38 @@ function show(i) {
 $("#x").onclick = () => $("#dlg").close();
 $("#dlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $("#dlg").addEventListener("close", () => { try { history.replaceState(null, "", location.pathname + location.search); } catch {} });
+/* Condividi con un amico: menu di condivisione del telefono, oppure WhatsApp / Telegram / e-mail / copia link */
+function shareData() {
+  const b = view[idx];
+  const url = location.origin + location.pathname + "#libro=" + slug(b);
+  return { b, url, text: `Ti consiglio «${b.title}» di ${b.author}. Guarda la scheda nella libreria di Luca:` };
+}
+function closeShare() { $("#shm").hidden = true; }
+async function copyLink(btn) {
+  const { url } = shareData();
+  try { await navigator.clipboard.writeText(url); }
+  catch { const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch {} t.remove(); }
+  btn.textContent = "Link copiato ✓"; setTimeout(() => { btn.textContent = "Copia link"; }, 2500);
+}
+$("#share").onclick = async () => {
+  if (!view.length) return;
+  const { b, url, text } = shareData();
+  if (navigator.share) {
+    try { await navigator.share({ title: b.title, text, url }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  const m = $("#shm");
+  if (!m.hidden) { closeShare(); return; }
+  const enc = encodeURIComponent, full = `${text} ${url}`;
+  m.replaceChildren();
+  [["WhatsApp", "https://wa.me/?text=" + enc(full)],
+   ["Telegram", `https://t.me/share/url?url=${enc(url)}&text=${enc(text)}`],
+   ["E-mail", `mailto:?subject=${enc("Un libro per te: " + b.title)}&body=${enc(full)}`]].forEach(([l, h]) => {
+    const a = document.createElement("a"); a.textContent = l; a.href = h; a.target = "_blank"; a.rel = "noopener"; m.appendChild(a);
+  });
+  const c = document.createElement("button"); c.type = "button"; c.textContent = "Copia link"; c.onclick = () => copyLink(c); m.appendChild(c);
+  m.hidden = false; m.scrollIntoView({ block: "nearest", behavior: "smooth" });
+};
 $("#prev").onclick = () => show(idx - 1);
 $("#next").onclick = () => show(idx + 1);
 document.addEventListener("keydown", e => {
@@ -303,6 +370,33 @@ document.addEventListener("keydown", e => {
 });
 
 $("#reset").onclick = resetFilters;
+
+/* Commenti dei visitatori (approvati da Luca) */
+const t0 = Date.now();
+function renderComments(list) {
+  const box = $("#cList"); box.replaceChildren();
+  list.forEach(c => {
+    const d = document.createElement("div"); d.className = "cm";
+    const p = document.createElement("p"); p.textContent = c.text;
+    const sm = document.createElement("small");
+    sm.textContent = "— " + c.name + " · " + new Date(c.createdAt).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
+    d.append(p, sm); box.appendChild(d);
+  });
+}
+fetch("/api/comments", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.comments) renderComments(d.comments); }).catch(() => {});
+$("#cForm").onsubmit = async e => {
+  e.preventDefault();
+  const f = e.currentTarget, msg = $("#cMsg"), btn = $("#cSend");
+  btn.disabled = true; msg.textContent = "Invio…";
+  try {
+    const r = await fetch("/api/comments", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "submit", name: f.name.value, text: f.text.value, website: f.website.value, elapsed: Date.now() - t0 }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "Invio non riuscito.");
+    f.reset(); msg.textContent = "Grazie! Il tuo commento comparirà dopo l'approvazione di Luca.";
+  } catch (err) { msg.textContent = err.message; }
+  finally { btn.disabled = false; }
+};
 
 const topBtn = $("#top");
 addEventListener("scroll", () => { topBtn.hidden = scrollY < 700; }, { passive: true });

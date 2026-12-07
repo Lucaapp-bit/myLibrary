@@ -43,6 +43,12 @@ textarea{min-height:240px;resize:vertical;font-family:var(--serif);font-size:16p
 .dot{grid-column:2;grid-row:1 / span 2;align-self:center;width:9px;height:9px;border-radius:50%;background:var(--ok)}
 .editor h2{font-family:var(--serif);font-size:24px;line-height:1.15;letter-spacing:-.02em;margin:0}
 .editor .by{margin:4px 0 16px;color:var(--mute)}
+.tabs{display:flex;gap:8px;margin:0 0 16px}
+.tab{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:500}
+.tab[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.cmi{border-top:1px solid var(--line);padding:14px 0}.cmi:first-child{border-top:0}
+.cmi p{margin:4px 0 10px;white-space:pre-line;font-family:var(--serif)}
+.cmi small{color:var(--mute)}
 .count{font-size:13px;color:var(--mute);justify-self:end}
 [hidden]{display:none!important}
 @media (max-width:760px){.cols{grid-template-columns:1fr}.list{max-height:42vh}}
@@ -60,6 +66,14 @@ textarea{min-height:240px;resize:vertical;font-family:var(--serif);font-size:16p
     <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">Entra</button><p class="msg" id="loginMsg" role="alert"></p></div>
   </form>
 
+  <div class="tabs" id="tabs" hidden>
+    <button class="tab" id="tabNote" type="button" aria-pressed="true">Note sui libri</button>
+    <button class="tab" id="tabCm" type="button" aria-pressed="false">Commenti <span id="badge"></span></button>
+  </div>
+  <div class="panel" id="cPane" hidden>
+    <h2 style="font-family:var(--serif);margin:0 0 8px">Da approvare</h2><div id="pend"></div>
+    <h2 style="font-family:var(--serif);margin:24px 0 8px">Pubblicati</h2><div id="pub"></div>
+  </div>
   <div class="cols" id="app" hidden>
     <nav class="panel list" id="list" aria-label="Libri"></nav>
     <form class="panel editor" id="editor" hidden>
@@ -137,13 +151,45 @@ async function save(remove) {
 $("#editor").onsubmit = e => { e.preventDefault(); save(false); };
 $("#del").onclick = () => { if (confirm("Rimuovere la nota di questo libro?")) save(true); };
 
+async function capi(body) {
+  const r = await fetch("/api/comments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw, ...body }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Errore di connessione.");
+  return d;
+}
+function cItem(c, approved) {
+  const d = document.createElement("div"); d.className = "cmi";
+  const sm = document.createElement("small"); sm.textContent = `${c.name} · ${new Date(c.createdAt).toLocaleString("it-IT")}`;
+  const p = document.createElement("p"); p.textContent = c.text;
+  const row = document.createElement("div"); row.className = "row";
+  if (!approved) { const a = document.createElement("button"); a.className = "btn pri"; a.textContent = "Approva"; a.onclick = () => act("approve", c.id); row.appendChild(a); }
+  const x = document.createElement("button"); x.className = "btn"; x.textContent = "Elimina";
+  x.onclick = () => { if (confirm("Eliminare questo commento?")) act("delete", c.id); };
+  row.appendChild(x); d.append(sm, p, row); return d;
+}
+async function act(action, id) { try { await capi({ action, id }); await loadComments(); } catch (e) { alert(e.message); } }
+async function loadComments() {
+  try {
+    const { comments } = await capi({ action: "list" });
+    const pend = comments.filter(c => !c.approved), pub = comments.filter(c => c.approved);
+    $("#pend").replaceChildren(...(pend.length ? pend.map(c => cItem(c, false)) : [Object.assign(document.createElement("p"), { className: "msg", textContent: "Nessun commento in attesa." })]));
+    $("#pub").replaceChildren(...(pub.length ? pub.map(c => cItem(c, true)) : [Object.assign(document.createElement("p"), { className: "msg", textContent: "Nessun commento pubblicato." })]));
+    $("#badge").textContent = pend.length ? `(${pend.length})` : "";
+  } catch (e) { $("#pend").textContent = e.message; }
+}
+function tab(cm) {
+  $("#tabNote").setAttribute("aria-pressed", String(!cm)); $("#tabCm").setAttribute("aria-pressed", String(cm));
+  $("#app").hidden = cm; $("#cPane").hidden = !cm;
+}
+$("#tabNote").onclick = () => tab(false); $("#tabCm").onclick = () => tab(true);
+
 async function enter() {
   const [bk, nt] = await Promise.all([
     fetch("books.json", { cache: "no-store" }).then(r => r.json()),
     fetch("/api/notes", { cache: "no-store" }).then(r => r.ok ? r.json() : { notes: {} }).catch(() => ({ notes: {} }))
   ]);
   BOOKS = Array.isArray(bk) ? bk : []; NOTES = (nt && nt.notes) || {};
-  $("#login").hidden = true; $("#app").hidden = false; $("#out").hidden = false;
+  $("#login").hidden = true; $("#app").hidden = false; $("#tabs").hidden = false; $("#out").hidden = false; loadComments();
   renderList();
 }
 
