@@ -1,4 +1,5 @@
 Copertine salvate: 1
+OK   Red Notice. Scacco al Cremlino
 ==   Il ritorno (già presente)
 ==   V13 (già presente)
 ==   Dawla (già presente)
@@ -31,6 +32,6 @@ Copertine salvate: 1
 ==   Lettere contro la guerra (già presente)
 ==   Un indovino mi disse (già presente)
 ==   L'amore ai tempi della neve (già presente)
-OK   Sasenka
+==   Sasenka (già presente)
 ==   Il canto dei cuori ribelli (già presente)
 ==   La gang dei sogni (già presente)
